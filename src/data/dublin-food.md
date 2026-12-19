@@ -46,6 +46,7 @@
 	- [ ] itsa Bagels, Middle Abbey Street (ingresso di Arnotts) | (https://www.instagram.com/itsadublin/)(https://maps.app.goo.gl/35MUZHbCFyd4tRr4A)
 	- [ ] volumes bagels | (https://www.instagram.com/volumesdublin/)(https://maps.app.goo.gl/T41wW6m7S6fsPXy86)
 	- [ ] the bretzel bakery, Portobello | (https://maps.app.goo.gl/xNth8rz2dGD1Z8ms7)
+	- [ ] Tribe, Rathgar | ()
 - Pizza
 	- [x] La Papessa [[ristoranti vicini a casa]] | (https://www.google.com/maps/search/?api=1&query=La+Papessa+Pizza+Woodbine+Raheny+Dublin)
 	- [x] Boco | (https://maps.app.goo.gl/CFqGqubYayrFW5Ly9)
@@ -84,7 +85,7 @@
 	- [ ] sandwich focaccia - minetta deli, sutton | ([[ristoranti vicini a casa]])(https://maps.app.goo.gl/qQbfwFHD2M8tcAri6)
 	- [ ] focacce - loverboy, clontarf | (https://maps.app.goo.gl/2PiWEWvyxcFux7fVA)
 	- [ ] bahn mi, caesar wrap - Dandelion, Howth | [[ristoranti vicini a casa]] (https://www.instagram.com/dandelion_howth/) (https://maps.app.goo.gl/YQA1e17Bigapq4tB6)
-	- [ ] schiacciata fiorentina - Morso | (https://www.google.com/maps/search/?api=1&query=Morso+42+Drury+Street+Dublin)
+	- [x] schiacciata fiorentina - Morso | (https://www.google.com/maps/search/?api=1&query=Morso+42+Drury+Street+Dublin)
 	- [ ] fried chicken sandwich e tenders nashville - Luckies, finglas (https://maps.app.goo.gl/kjnhhZxzLsEFAsbt5)
 - burgers
 	- [x] smash burger - dash burger | (https://maps.app.goo.gl/YrrRYyimgvdu2MWt5)
@@ -96,7 +97,7 @@
 	- [ ] Xmas Sando - The Storyteller | (https://maps.app.goo.gl/sUk5rQJRryzTNusKA)
 	- [ ] Xmas Sando - Carved | (https://maps.app.goo.gl/iAMVVryQCv2pbE3W6)
 	- [ ] Xmas Sando - Balgriffin Inn | [[ristoranti vicini a casa]] (https://maps.app.goo.gl/Pb3ya7EvH3oH6coDA)
-	- [ ] Xmas Pizza - Garden House | [[ristoranti vicini a casa]] (https://maps.app.goo.gl/9TUeCvowgvzfqAhG8)
+	- [x] Xmas Pizza - Garden House | [[ristoranti vicini a casa]] (https://maps.app.goo.gl/9TUeCvowgvzfqAhG8)
 	- [ ] Xmas Pizza Slice - Doom slice (https://www.instagram.com/doomslice.pizza/)(https://maps.app.goo.gl/adQ44ogwfw5MzNdXA)
 	- [ ] Xmas Sando - The Lab Raheny dietro St Anne (https://maps.app.goo.gl/4u9B8EkDodGtkUs9A)
 	- [ ] Xmas Po'boy - Krewe (https://maps.app.goo.gl/gyCcLMtuHNqczB5C9)
@@ -110,12 +111,13 @@
 	- [x] steakhouse cheap - Boeuf and Frites | https://maps.app.goo.gl/jyJqGRvEUeWshknKA
 	- [x] steakhouse panoramica - Ryleigh's rooftop | (https://www.google.com/maps/search/?api=1&query=Ryleigh%27s+Rooftop+Steakhouse+Dublin)
 - pizza al taglio
-	- [x] bambino |(https://www.instagram.com/bambino_dublin/)(https://maps.app.goo.gl/rZyaKVop5rm9vbB57)
+	- [x] ny style - bambino |(https://www.instagram.com/bambino_dublin/)(https://maps.app.goo.gl/rZyaKVop5rm9vbB57)
 	- [ ] Vice | (https://www.instagram.com/vicedublin/)(https://maps.app.goo.gl/FnMnPYdt7dDEqbwD8)
-	- [x] Mani | (https://maps.app.goo.gl/A5Z9pqARoWpSBoKh8)
-	- [ ] Doom slice |(https://www.instagram.com/doomslice.pizza/)(https://maps.app.goo.gl/adQ44ogwfw5MzNdXA)
-	- [x] Squaredish | (https://maps.app.goo.gl/xSXaLjVfDKRtSWQaA)
-	- [ ] DiFontaines |(https://maps.app.goo.gl/q1gkSFoYXyJ9WGBq6)
+	- [x] detroit style - Mani | (https://maps.app.goo.gl/A5Z9pqARoWpSBoKh8)
+	- [x] detroit style - Doom slice |(https://www.instagram.com/doomslice.pizza/)(https://maps.app.goo.gl/adQ44ogwfw5MzNdXA)
+	- [x] detroit style - Squaredish | (https://maps.app.goo.gl/xSXaLjVfDKRtSWQaA)
+	- [x] ny style - DiFontaines | (https://maps.app.goo.gl/q1gkSFoYXyJ9WGBq6)
+	- [x] ny style - LittleSlice, South William Stree | ()
 - Pub Grub
 	- [x] o'connells |(https://www.oconnellshowth.ie/) (https://maps.app.goo.gl/VHBzCKd2R2pbxMMt5)
 	- [ ] gran canal dock pub - The Old Spot | (https://www.instagram.com/the_old_spot_dublin/) (https://maps.app.goo.gl/YucxvQj59YgU7w6z5)
@@ -132,7 +134,7 @@
 	- [x] Pitt bros BBQ | ([south great georges street](https://www.instagram.com/pittbrosbbq/?hl=en) )(https://maps.app.goo.gl/J28R2DqbV2RpjEAo9)
 	- [ ] brazilian bbq all you can eat - Bah33 | (https://maps.app.goo.gl/g2D45VVYfiEtVCpy8)
 	- [x]  barbecue and international food - Chubby's | (https://maps.app.goo.gl/cED37wLm8T9aRSgn8)(https://www.instagram.com/chubbyskitchen.ie/)
-	- [ ] best brisket in dublin - My Meat Wagon (https://maps.app.goo.gl/qCBVpPyEU3xPVty97)
+	- [ ] best brisket in dublin - My Meat Wagon | (https://maps.app.goo.gl/qCBVpPyEU3xPVty97)
 - Mexican
 	- [x] food truck a herbert park, oppure a mountjoy square - El Grito | (https://maps.app.goo.gl/nufz4YNswSUeJ3CS7)
 	- [ ] taqueria north mexican - Pickosito | (https://maps.app.goo.gl/1bakCwyba9LpGyA86)
