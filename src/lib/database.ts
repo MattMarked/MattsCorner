@@ -35,7 +35,7 @@ function initializeTables() {
       description TEXT,
       category TEXT,
       is_completed BOOLEAN DEFAULT FALSE,
-      google_maps_url TEXT NOT NULL UNIQUE,
+      google_maps_url TEXT NOT NULL,
       instagram_url TEXT,
       latitude REAL,
       longitude REAL,
@@ -67,13 +67,23 @@ export class RestaurantRepository {
     this.db = getDatabase();
   }
   
-  // Insert or update restaurants
+  // Insert or update restaurants (keyed by id so multiple categories can share a Maps URL)
   upsertRestaurant(restaurant: Restaurant): void {
     const stmt = this.db.prepare(`
-      INSERT OR REPLACE INTO restaurants (
+      INSERT INTO restaurants (
         id, name, description, category, is_completed, 
         google_maps_url, instagram_url, latitude, longitude, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name,
+        description = excluded.description,
+        category = excluded.category,
+        is_completed = excluded.is_completed,
+        google_maps_url = excluded.google_maps_url,
+        instagram_url = excluded.instagram_url,
+        latitude = COALESCE(excluded.latitude, restaurants.latitude),
+        longitude = COALESCE(excluded.longitude, restaurants.longitude),
+        updated_at = CURRENT_TIMESTAMP
     `);
     
     stmt.run(
@@ -84,18 +94,28 @@ export class RestaurantRepository {
       restaurant.isCompleted ? 1 : 0,
       restaurant.googleMapsUrl,
       restaurant.instagramUrl || null,
-      restaurant.coordinates?.lat || null,
-      restaurant.coordinates?.lng || null
+      restaurant.coordinates?.lat ?? null,
+      restaurant.coordinates?.lng ?? null
     );
   }
   
-  // Batch insert restaurants
+  // Batch insert/update restaurants
   upsertRestaurants(restaurants: Restaurant[]): void {
     const stmt = this.db.prepare(`
-      INSERT OR REPLACE INTO restaurants (
+      INSERT INTO restaurants (
         id, name, description, category, is_completed, 
         google_maps_url, instagram_url, latitude, longitude, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name,
+        description = excluded.description,
+        category = excluded.category,
+        is_completed = excluded.is_completed,
+        google_maps_url = excluded.google_maps_url,
+        instagram_url = excluded.instagram_url,
+        latitude = COALESCE(excluded.latitude, restaurants.latitude),
+        longitude = COALESCE(excluded.longitude, restaurants.longitude),
+        updated_at = CURRENT_TIMESTAMP
     `);
     
     const transaction = this.db.transaction((restaurants: Restaurant[]) => {
@@ -108,8 +128,8 @@ export class RestaurantRepository {
           restaurant.isCompleted ? 1 : 0,
           restaurant.googleMapsUrl,
           restaurant.instagramUrl || null,
-          restaurant.coordinates?.lat || null,
-          restaurant.coordinates?.lng || null
+          restaurant.coordinates?.lat ?? null,
+          restaurant.coordinates?.lng ?? null
         );
       }
     });

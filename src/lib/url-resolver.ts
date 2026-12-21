@@ -98,8 +98,8 @@ export function extractCoordinatesFromUrl(url: string): Coordinates | null {
       };
     }
     
-    // Pattern 4: q=lat,lng
-    match = url.match(/q=(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+    // Pattern 4: q=lat,lng or query=lat,lng
+    match = url.match(/[?&](?:q|query)=(-?\d+\.?\d*),\s*(-?\d+\.?\d*)/);
     if (match) {
       return {
         lat: parseFloat(match[1]),

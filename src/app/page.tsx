@@ -70,7 +70,12 @@ export default function Home() {
           setStats(statsRes.data);
         }
         
-        setRefreshMessage(`✅ Refreshed!`);
+        const details = [
+          `${refreshResult.count} synced`,
+          refreshResult.deleted ? `${refreshResult.deleted} removed` : null,
+          refreshResult.unresolved ? `${refreshResult.unresolved} missing coords` : null,
+        ].filter(Boolean).join(', ');
+        setRefreshMessage(`✅ Refreshed (${details})`);
       } else {
         setRefreshMessage(`❌ Error: ${refreshResult.error}`);
       }

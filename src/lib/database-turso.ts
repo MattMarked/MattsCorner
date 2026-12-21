@@ -47,7 +47,7 @@ async function initializeTables() {
         description TEXT,
         category TEXT,
         is_completed BOOLEAN DEFAULT FALSE,
-        google_maps_url TEXT NOT NULL UNIQUE,
+        google_maps_url TEXT NOT NULL,
         instagram_url TEXT,
         latitude REAL,
         longitude REAL,
@@ -82,15 +82,25 @@ export class RestaurantRepository {
     this.client = getDatabase();
   }
   
-  // Insert or update restaurants
+  // Insert or update restaurants (keyed by id so multiple categories can share a Maps URL)
   async upsertRestaurant(restaurant: Restaurant): Promise<void> {
     try {
       await this.client.execute({
         sql: `
-          INSERT OR REPLACE INTO restaurants (
+          INSERT INTO restaurants (
             id, name, description, category, is_completed, 
             google_maps_url, instagram_url, latitude, longitude, updated_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+          ON CONFLICT(id) DO UPDATE SET
+            name = excluded.name,
+            description = excluded.description,
+            category = excluded.category,
+            is_completed = excluded.is_completed,
+            google_maps_url = excluded.google_maps_url,
+            instagram_url = excluded.instagram_url,
+            latitude = COALESCE(excluded.latitude, restaurants.latitude),
+            longitude = COALESCE(excluded.longitude, restaurants.longitude),
+            updated_at = CURRENT_TIMESTAMP
         `,
         args: [
           restaurant.id,
@@ -100,8 +110,8 @@ export class RestaurantRepository {
           restaurant.isCompleted ? 1 : 0,
           restaurant.googleMapsUrl,
           restaurant.instagramUrl || null,
-          restaurant.coordinates?.lat || null,
-          restaurant.coordinates?.lng || null
+          restaurant.coordinates?.lat ?? null,
+          restaurant.coordinates?.lng ?? null
         ]
       });
     } catch (error) {
@@ -110,17 +120,27 @@ export class RestaurantRepository {
     }
   }
   
-  // Batch insert restaurants using transaction
+  // Batch insert/update restaurants using transaction (preserves existing coords when new coords are null)
   async upsertRestaurants(restaurants: Restaurant[]): Promise<void> {
     if (restaurants.length === 0) return;
     
     try {
       const statements = restaurants.map(restaurant => ({
         sql: `
-          INSERT OR REPLACE INTO restaurants (
+          INSERT INTO restaurants (
             id, name, description, category, is_completed, 
             google_maps_url, instagram_url, latitude, longitude, updated_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+          ON CONFLICT(id) DO UPDATE SET
+            name = excluded.name,
+            description = excluded.description,
+            category = excluded.category,
+            is_completed = excluded.is_completed,
+            google_maps_url = excluded.google_maps_url,
+            instagram_url = excluded.instagram_url,
+            latitude = COALESCE(excluded.latitude, restaurants.latitude),
+            longitude = COALESCE(excluded.longitude, restaurants.longitude),
+            updated_at = CURRENT_TIMESTAMP
         `,
         args: [
           restaurant.id,
@@ -130,14 +150,54 @@ export class RestaurantRepository {
           restaurant.isCompleted ? 1 : 0,
           restaurant.googleMapsUrl,
           restaurant.instagramUrl || null,
-          restaurant.coordinates?.lat || null,
-          restaurant.coordinates?.lng || null
+          restaurant.coordinates?.lat ?? null,
+          restaurant.coordinates?.lng ?? null
         ]
       }));
       
       await this.client.batch(statements);
     } catch (error) {
       console.error('Error batch upserting restaurants:', error);
+      throw error;
+    }
+  }
+
+  // Get existing non-null coordinates indexed by Google Maps URL for cache reuse
+  async getExistingCoordinatesByUrl(): Promise<Map<string, { lat: number; lng: number }>> {
+    const map = new Map<string, { lat: number; lng: number }>();
+    try {
+      const result = await this.client.execute(`
+        SELECT google_maps_url, latitude, longitude
+        FROM restaurants
+        WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+      `);
+      for (const row of result.rows) {
+        if (row.google_maps_url && row.latitude != null && row.longitude != null) {
+          map.set(String(row.google_maps_url), {
+            lat: Number(row.latitude),
+            lng: Number(row.longitude)
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching cached coordinates:', error);
+    }
+    return map;
+  }
+
+  // Delete restaurants whose IDs are no longer in the source markdown
+  async deleteRestaurantsNotIn(validIds: string[]): Promise<number> {
+    if (validIds.length === 0) return 0;
+
+    try {
+      const placeholders = validIds.map(() => '?').join(', ');
+      const result = await this.client.execute({
+        sql: `DELETE FROM restaurants WHERE id NOT IN (${placeholders})`,
+        args: validIds
+      });
+      return Number(result.rowsAffected) || 0;
+    } catch (error) {
+      console.error('Error deleting stale restaurants:', error);
       throw error;
     }
   }
@@ -384,7 +444,7 @@ export class RestaurantRepository {
       isCompleted: Boolean(row.is_completed),
       googleMapsUrl: String(row.google_maps_url),
       instagramUrl: row.instagram_url ? String(row.instagram_url) : undefined,
-      coordinates: row.latitude && row.longitude ? {
+      coordinates: row.latitude != null && row.longitude != null ? {
         lat: Number(row.latitude),
         lng: Number(row.longitude)
       } : undefined

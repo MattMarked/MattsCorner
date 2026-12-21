@@ -21,7 +21,11 @@ export interface Restaurant {
   };
 }
 
-export async function parseMarkdownToRestaurants(markdownContent: string, resolveCoordinates: boolean = true): Promise<Restaurant[]> {
+export async function parseMarkdownToRestaurants(
+  markdownContent: string,
+  resolveCoordinates: boolean = true,
+  existingCoordsByUrl?: Map<string, Coordinates>
+): Promise<Restaurant[]> {
   const restaurants: Restaurant[] = [];
   const lines = markdownContent.split('\n');
   
@@ -71,7 +75,20 @@ export async function parseMarkdownToRestaurants(markdownContent: string, resolv
   
   console.log(`Total restaurants parsed: ${restaurants.length}`);
   
-  // Resolve coordinates for all restaurants if requested
+  // Reuse cached coordinates from the database before resolving over HTTP
+  if (existingCoordsByUrl && existingCoordsByUrl.size > 0) {
+    let reusedCount = 0;
+    for (const restaurant of restaurants) {
+      const cached = existingCoordsByUrl.get(restaurant.googleMapsUrl);
+      if (cached) {
+        restaurant.coordinates = cached;
+        reusedCount++;
+      }
+    }
+    console.log(`Reused cached coordinates for ${reusedCount}/${restaurants.length} restaurants`);
+  }
+
+  // Resolve coordinates for restaurants that still lack them
   if (resolveCoordinates && restaurants.length > 0) {
     console.log('Resolving coordinates for Google Maps URLs...');
     await resolveRestaurantCoordinates(restaurants);

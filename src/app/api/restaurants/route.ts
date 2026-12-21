@@ -5,6 +5,19 @@ import fs from 'fs';
 import path from 'path';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+function resolveMarkdownPath(): string {
+  const repoPath = path.join(process.cwd(), 'src/data/dublin-food.md');
+  const envPath = process.env.MARKDOWN_PATH || process.env.MARKDOWN_FILE_PATH;
+  if (envPath) {
+    if (fs.existsSync(envPath)) {
+      return envPath;
+    }
+    console.warn(`[API] Configured markdown path not found (${envPath}), falling back to ${repoPath}`);
+  }
+  return repoPath;
+}
 
 // GET /api/restaurants - Get all restaurants with optional filtering
 export async function GET(request: NextRequest) {
@@ -24,9 +37,7 @@ export async function GET(request: NextRequest) {
     if (existingRestaurants.length === 0 && process.env.NODE_ENV === 'development' && !isBuildPhase) {
       console.log('Database is empty in development, auto-initializing from markdown...');
       
-      // Use repository path by default, allowing override via env
-      const repoPath = path.join(process.cwd(), 'src/data/dublin-food.md');
-      const markdownPath = process.env.MARKDOWN_PATH || repoPath;
+      const markdownPath = resolveMarkdownPath();
 
       if (fs.existsSync(markdownPath)) {
         const markdownContent = fs.readFileSync(markdownPath, 'utf-8');
@@ -76,8 +87,7 @@ export async function POST(request: NextRequest) {
     // Handle different POST operations
     if (body.action === 'refresh') {
       // Refresh data from markdown file
-      const repoPath = path.join(process.cwd(), 'src/data/dublin-food.md');
-      const markdownPath = process.env.MARKDOWN_PATH || repoPath;
+      const markdownPath = resolveMarkdownPath();
       
       if (!fs.existsSync(markdownPath)) {
         return NextResponse.json(
@@ -87,15 +97,29 @@ export async function POST(request: NextRequest) {
       }
       
       const markdownContent = fs.readFileSync(markdownPath, 'utf-8');
-      const restaurants = await parseMarkdownToRestaurants(markdownContent);
+
+      // Reuse already-resolved coordinates so refresh only geocodes new/missing URLs
+      const existingCoords = await repository.getExistingCoordinatesByUrl();
+      const restaurants = await parseMarkdownToRestaurants(markdownContent, true, existingCoords);
+
+      if (restaurants.length === 0) {
+        return NextResponse.json(
+          { success: false, error: 'No valid restaurants parsed from markdown' },
+          { status: 400 }
+        );
+      }
       
-      // Update database
+      // Upsert parsed rows and remove entries no longer present in markdown
       await repository.upsertRestaurants(restaurants);
+      const deleted = await repository.deleteRestaurantsNotIn(restaurants.map(r => r.id));
+      const unresolved = restaurants.filter(r => !r.coordinates).length;
       
       return NextResponse.json({
         success: true,
-        message: `Refreshed ${restaurants.length} restaurants from markdown`,
-        count: restaurants.length
+        message: `Refreshed ${restaurants.length} restaurants (${deleted} removed, ${unresolved} missing coords)`,
+        count: restaurants.length,
+        deleted,
+        unresolved
       });
       
     } else if (body.action === 'update-status' && body.id && typeof body.isCompleted === 'boolean') {
