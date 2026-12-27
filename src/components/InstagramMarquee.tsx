@@ -66,6 +66,14 @@ function MarqueeLink({
 export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) {
   const [items, setItems] = useState<MarqueeItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(0);
+
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    updateViewportWidth();
+    window.addEventListener('resize', updateViewportWidth);
+    return () => window.removeEventListener('resize', updateViewportWidth);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,26 +130,31 @@ export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) 
     };
   }, [count]);
 
-  // The fallback track is translated by -50%, so each half of the track must
-  // be at least as wide as the viewport for a seamless loop on wide screens.
-  const fallbackCopies =
-    items.length > 0 && typeof window !== 'undefined'
+  // Keep images nearly adjacent (image width + small gap) and repeat the
+  // selected profiles enough times to cover the whole viewport. The duration
+  // scales with track length so the scroll speed stays consistent on any screen.
+  const GAP = 8;
+  const width = viewportWidth || 1440;
+  const imageSize = Math.min(112, Math.max(72, width * 0.075));
+  const step = imageSize + GAP;
+  const copies =
+    items.length > 0
       ? Math.max(
-          2,
-          Math.ceil(window.innerWidth / (items.length * 118)) * 2
+          1,
+          Math.ceil((width + step) / (items.length * step))
         )
-      : 2;
-  const fallbackItems = Array.from(
-    { length: fallbackCopies },
-    () => items
-  ).flat();
-  const visibleCount = Math.min(8, items.length);
+      : 1;
+  const trackItems = Array.from({ length: copies }, () => items).flat();
+  const fallbackItems = [...trackItems, ...trackItems];
+  const trackLength = trackItems.length * step;
+  const durationSeconds = Math.max(20, trackLength / 60);
 
   return (
     <section
       className="marquee-shell"
       aria-label="Latest Instagram posts from Dublin food spots"
       aria-busy={!loaded}
+      style={{ '--d': `${durationSeconds.toFixed(1)}s` } as CSSProperties}
     >
       {items.length === 0 ? (
         <div className="marquee-loading">
@@ -151,16 +164,13 @@ export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) 
         </div>
       ) : (
         <>
-          <div
-            className="marquee-container marquee-modern"
-            style={{ '--visible': visibleCount } as CSSProperties}
-          >
-            {items.map((item, i) => (
+          <div className="marquee-container marquee-modern">
+            {trackItems.map((item, i) => (
               <MarqueeLink
-                key={`${item.handle}-${item.postUrl}-${i}`}
+                key={`modern-${item.handle}-${i}`}
                 item={item}
                 index={i + 1}
-                total={items.length}
+                total={trackItems.length}
               />
             ))}
           </div>

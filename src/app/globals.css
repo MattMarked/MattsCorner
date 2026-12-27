@@ -36,8 +36,7 @@ body {
 .marquee-shell {
   --s: clamp(72px, 7.5vw, 112px); /* image size */
   --d: 36s; /* animation duration */
-  --visible: 8; /* number of visible images */
-  --gap: 10px; /* minimum gap between images */
+  --gap: 8px; /* gap between adjacent images */
 
   position: relative;
   width: 100%;
@@ -118,9 +117,7 @@ body {
 .marquee-modern .marquee-item {
   offset: shape(
     from calc(var(--s) / -2) 50%,
-    hline by calc(
-      var(--total) * max(100% / var(--visible), var(--s) + var(--gap))
-    )
+    hline by calc(var(--total) * (var(--s) + var(--gap)))
   );
   animation: marquee-x var(--d) linear infinite
     calc(-1 * var(--index) * var(--d) / var(--total));
