@@ -68,34 +68,74 @@ export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) 
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const seed = generateSeed();
+    let cancelled = false;
+    let controller: AbortController | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
 
-    fetch(
-      `/api/instagram-marquee?seed=${encodeURIComponent(seed)}&count=${count}`,
-      { signal: controller.signal, cache: 'no-store' }
-    )
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.success && Array.isArray(data.data)) {
+    const load = async () => {
+      controller = new AbortController();
+      const seed = generateSeed();
+
+      try {
+        const response = await fetch(
+          `/api/instagram-marquee?seed=${encodeURIComponent(seed)}&count=${count}`,
+          { signal: controller.signal, cache: 'no-store' }
+        );
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (cancelled) return;
+
+        if (data?.success && Array.isArray(data.data) && data.data.length > 0) {
           setItems(data.data);
+          setLoaded(true);
+          return;
         }
-      })
-      .catch((error) => {
-        if (error?.name !== 'AbortError') {
-          console.warn('Failed to load Instagram marquee:', error);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoaded(true);
-      });
 
-    return () => controller.abort();
+        // The endpoint responded but no profile could be resolved right now.
+        // Keep the footer visible and retry with a gentle backoff.
+        setLoaded(true);
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        if (cancelled) return;
+        console.warn('Failed to load Instagram marquee:', error);
+        // Another profile may succeed on a later attempt; never hide the footer.
+        setLoaded(true);
+      }
+
+      if (!cancelled) {
+        attempt += 1;
+        const delay = Math.min(30000, 4000 * attempt);
+        retryTimer = setTimeout(load, delay);
+      }
+    };
+
+    load();
+
+    return () => {
+      cancelled = true;
+      controller?.abort();
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [count]);
 
-  if (loaded && items.length === 0) {
-    return null;
-  }
+  // The fallback track is translated by -50%, so each half of the track must
+  // be at least as wide as the viewport for a seamless loop on wide screens.
+  const fallbackCopies =
+    items.length > 0 && typeof window !== 'undefined'
+      ? Math.max(
+          2,
+          Math.ceil(window.innerWidth / (items.length * 118)) * 2
+        )
+      : 2;
+  const fallbackItems = Array.from(
+    { length: fallbackCopies },
+    () => items
+  ).flat();
+  const visibleCount = Math.min(8, items.length);
 
   return (
     <section
@@ -103,11 +143,18 @@ export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) 
       aria-label="Latest Instagram posts from Dublin food spots"
       aria-busy={!loaded}
     >
-      {!loaded ? (
-        <div className="marquee-loading">Loading latest Instagram posts…</div>
+      {items.length === 0 ? (
+        <div className="marquee-loading">
+          {loaded
+            ? 'Latest Instagram posts unavailable — retrying…'
+            : 'Loading latest Instagram posts…'}
+        </div>
       ) : (
         <>
-          <div className="marquee-container marquee-modern">
+          <div
+            className="marquee-container marquee-modern"
+            style={{ '--visible': visibleCount } as CSSProperties}
+          >
             {items.map((item, i) => (
               <MarqueeLink
                 key={`${item.handle}-${item.postUrl}-${i}`}
@@ -118,7 +165,7 @@ export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) 
             ))}
           </div>
           <div className="marquee-container marquee-fallback" aria-hidden="true">
-            {[...items, ...items].map((item, index) => (
+            {fallbackItems.map((item, index) => (
               <MarqueeLink
                 key={`fallback-${item.handle}-${index}`}
                 item={item}

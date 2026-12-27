@@ -29,6 +29,15 @@ interface TimelineConnection {
   edges?: Array<{ node?: TimelineEdgeNode }>;
 }
 
+interface EmbedMediaNode {
+  id?: string;
+  shortcode?: string;
+  display_url?: string;
+  display_resources?: Array<{ config_width?: number; src?: string }>;
+  taken_at_timestamp?: number;
+  edge_media_to_caption?: { edges?: Array<{ node?: { text?: string } }> };
+}
+
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 500;
 const FETCH_TIMEOUT_MS = 10000;
@@ -184,6 +193,145 @@ export function parseLatestPostFromProfileHtml(
   return null;
 }
 
+function pickEmbedImage(node: EmbedMediaNode): string | undefined {
+  const resources = Array.isArray(node.display_resources)
+    ? node.display_resources
+    : [];
+  // Prefer the ~640px rendition used by the marquee (small download, sharp
+  // in a ~110px square). Fall back to the largest available image.
+  const mid = resources.find(
+    (r) => typeof r.config_width === 'number' && r.config_width >= 600 && r.config_width <= 800
+  );
+  const small = resources.find(
+    (r) => typeof r.config_width === 'number' && r.config_width >= 300
+  );
+  const largest = [...resources]
+    .filter((r) => typeof r.src === 'string' && r.src)
+    .sort((a, b) => (b.config_width || 0) - (a.config_width || 0))[0];
+  return (mid?.src || small?.src || largest?.src || node.display_url) as
+    | string
+    | undefined;
+}
+
+/**
+ * Parses the public profile embed page. The embed works from datacenter IPs
+ * (where the full profile page may be served as a JS-only shell) and includes
+ * the profile's six most recent posts in an inline `contextJSON` payload.
+ */
+export function parseLatestPostFromEmbedHtml(
+  html: string,
+  handle: string
+): InstagramPost | null {
+  const marker = '"contextJSON":"';
+  let searchFrom = 0;
+
+  while (searchFrom < html.length) {
+    const markerIndex = html.indexOf(marker, searchFrom);
+    if (markerIndex === -1) return null;
+
+    const start = markerIndex + marker.length;
+    let end = start;
+    while (end < html.length) {
+      if (html[end] === '\\') {
+        end += 2;
+        continue;
+      }
+      if (html[end] === '"') break;
+      end++;
+    }
+    if (end >= html.length) return null;
+    searchFrom = end + 1;
+
+    let payload: unknown;
+    try {
+      const contextString = JSON.parse(`"${html.slice(start, end)}"`);
+      if (typeof contextString !== 'string') continue;
+      payload = JSON.parse(contextString);
+    } catch {
+      continue;
+    }
+
+    const root =
+      payload && typeof payload === 'object'
+        ? (payload as Record<string, unknown>)
+        : null;
+    const context =
+      root?.context && typeof root.context === 'object'
+        ? (root.context as Record<string, unknown>)
+        : root;
+    const media = context?.graphql_media;
+    if (!Array.isArray(media)) continue;
+
+    let bestNode: EmbedMediaNode | null = null;
+    let bestImage: string | undefined;
+    let bestTimestamp = -Infinity;
+    let bestPk = BigInt(-1);
+
+    for (const item of media) {
+      if (!item || typeof item !== 'object') continue;
+      const rawNode =
+        'shortcode_media' in item
+          ? (item as { shortcode_media?: EmbedMediaNode }).shortcode_media
+          : (item as EmbedMediaNode);
+      if (!rawNode) continue;
+
+      const image = pickEmbedImage(rawNode);
+      if (!image) continue;
+
+      const timestamp =
+        typeof rawNode.taken_at_timestamp === 'number'
+          ? rawNode.taken_at_timestamp
+          : -Infinity;
+      let pk = BigInt(-1);
+      if (rawNode.id) {
+        try {
+          pk = BigInt(rawNode.id);
+        } catch {
+          // ignore malformed id
+        }
+      }
+
+      if (
+        timestamp > bestTimestamp ||
+        (timestamp === bestTimestamp && pk > bestPk)
+      ) {
+        bestTimestamp = timestamp;
+        bestPk = pk;
+        bestNode = rawNode;
+        bestImage = image;
+      }
+    }
+
+    if (bestNode && bestImage) {
+      const captionText =
+        bestNode.edge_media_to_caption?.edges?.[0]?.node?.text;
+      return {
+        handle,
+        username: handle,
+        imageUrl: bestImage,
+        postUrl: bestNode.shortcode
+          ? `https://www.instagram.com/p/${bestNode.shortcode}/`
+          : `https://www.instagram.com/${handle}/`,
+        caption: captionText,
+      };
+    }
+  }
+
+  return null;
+}
+
+function buildEmbedHeaders(): HeadersInit {
+  // Instagram serves server-rendered embed HTML (with posts) to mobile and
+  // crawler user agents. Desktop Chrome receives a JS-only app shell instead.
+  return {
+    'user-agent':
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    accept:
+      'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept-language': 'en-US,en;q=0.9',
+  };
+}
+
 function buildProfileHeaders(): HeadersInit {
   const headers: Record<string, string> = {
     'user-agent':
@@ -248,8 +396,52 @@ export async function fetchLatestInstagramPost(
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
     try {
+      const encodedHandle = encodeURIComponent(handle);
+
+      // 1. Preferred: the public profile embed endpoint. This works from
+      // serverless/datacenter IPs where the full profile page is often a
+      // JS-only shell without embedded posts.
+      try {
+        const embedResponse = await fetch(
+          `https://www.instagram.com/${encodedHandle}/embed/`,
+          {
+            headers: buildEmbedHeaders(),
+            redirect: 'follow',
+            cache: 'no-store',
+            signal: controller.signal,
+          }
+        );
+
+        if (embedResponse.ok) {
+          const embedHtml = await embedResponse.text();
+          const embedPost = parseLatestPostFromEmbedHtml(embedHtml, handle);
+          if (embedPost) {
+            profileCache.set(key, {
+              expiresAt: Date.now() + CACHE_TTL_MS,
+              post: embedPost,
+            });
+            pruneCache();
+            return embedPost;
+          }
+        } else {
+          console.warn(
+            `[Instagram] ${handle}: embed HTTP ${embedResponse.status}`
+          );
+        }
+      } catch (embedError) {
+        if (
+          embedError instanceof Error &&
+          embedError.name === 'AbortError' &&
+          controller.signal.aborted
+        ) {
+          throw embedError;
+        }
+        console.warn(`[Instagram] ${handle}: embed fetch failed`, embedError);
+      }
+
+      // 2. Fallback: the regular profile page's data-sjs timeline payload.
       const response = await fetch(
-        `https://www.instagram.com/${encodeURIComponent(handle)}/`,
+        `https://www.instagram.com/${encodedHandle}/`,
         {
           headers: buildProfileHeaders(),
           redirect: 'follow',
@@ -272,7 +464,9 @@ export async function fetchLatestInstagramPost(
       const html = await response.text();
       const post = parseLatestPostFromProfileHtml(html, handle);
       if (!post) {
-        console.warn(`[Instagram] ${handle}: could not find timeline posts`);
+        console.warn(
+          `[Instagram] ${handle}: could not find timeline posts (${html.length} chars)`
+        );
         return null;
       }
 
