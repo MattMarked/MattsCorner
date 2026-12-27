@@ -63,7 +63,7 @@ export default function RestaurantMap({ restaurants, onRestaurantClick }: Restau
   const mapSettings = { center: DUBLIN_CENTER, zoom: 12 };
 
   return (
-    <div className="h-[calc(100vh-80px)] w-full overflow-hidden border">
+    <div className="h-full w-full overflow-hidden border">
       {isLoadingCoords && (
         <div className="absolute top-0 left-0 right-0 z-[2000] bg-blue-50/80 backdrop-blur-sm p-1 text-center">
           <div className="flex items-center justify-center gap-2">

@@ -32,18 +32,18 @@ body {
   }
 }
 
-/* Infinite Instagram image marquee (modern CSS shape() + sibling-index() pattern) */
+/* Infinite Instagram image marquee (modern CSS shape() pattern) */
 .marquee-shell {
   --s: clamp(72px, 7.5vw, 112px); /* image size */
   --d: 36s; /* animation duration */
-  --n: 8; /* number of visible images */
+  --visible: 8; /* number of visible images */
+  --gap: 10px; /* minimum gap between images */
 
   position: relative;
   width: 100%;
   height: calc(var(--s) + 20px);
   overflow: hidden;
   background: #fff;
-  border-bottom: 1px solid rgb(229 231 235);
 }
 
 .marquee-loading {
@@ -108,7 +108,9 @@ body {
   opacity: 1;
 }
 
-/* Modern CSS implementation from the infinite marquee article */
+/* Modern CSS implementation from the infinite marquee article.
+   Uses explicit --index / --total from React so it does not depend on
+   experimental sibling-index() / sibling-count() support. */
 .marquee-modern {
   display: none;
 }
@@ -116,10 +118,12 @@ body {
 .marquee-modern .marquee-item {
   offset: shape(
     from calc(var(--s) / -2) 50%,
-    hline by calc(sibling-count() * max(100% / var(--n), var(--s) + 10px))
+    hline by calc(
+      var(--total) * max(100% / var(--visible), var(--s) + var(--gap))
+    )
   );
   animation: marquee-x var(--d) linear infinite
-    calc(-1 * sibling-index() * var(--d) / sibling-count());
+    calc(-1 * var(--index) * var(--d) / var(--total));
 }
 
 @keyframes marquee-x {
@@ -128,14 +132,14 @@ body {
   }
 }
 
-/* Fallback for browsers without shape() / sibling-index() */
+/* Fallback for browsers without shape() */
 .marquee-fallback {
   width: max-content;
   animation: marquee-fallback-x var(--d) linear infinite;
 }
 
 .marquee-fallback .marquee-item {
-  margin-right: 10px;
+  margin-right: var(--gap);
 }
 
 @keyframes marquee-fallback-x {
@@ -147,7 +151,7 @@ body {
   }
 }
 
-@supports (offset: shape(from 0 0, hline by 100px)) and (animation-delay: calc(-1s * sibling-index())) {
+@supports (offset: shape(from 0 0, hline by 100px)) {
   .marquee-modern {
     display: flex;
   }

@@ -105,7 +105,7 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col bg-white overflow-hidden">
+    <main className="h-dvh flex flex-col bg-white overflow-hidden">
       {/* Header */}
       <header className="bg-white border-b z-50">
         <div className="w-full px-6 py-3">
@@ -149,16 +149,18 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Infinite Instagram image marquee */}
-      <InstagramMarquee count={10} />
-
       {/* Main Content - Full Width Map */}
-      <div className="flex-1 relative">
+      <div className="flex-1 relative min-h-0">
         <RestaurantMap
           restaurants={displayedRestaurants}
           onRestaurantClick={handleRestaurantClick}
         />
       </div>
+
+      {/* Sticky footer: infinite Instagram image marquee */}
+      <footer className="sticky bottom-0 z-[1100] shrink-0 bg-white border-t border-gray-200">
+        <InstagramMarquee count={10} />
+      </footer>
     </main>
   );
 }

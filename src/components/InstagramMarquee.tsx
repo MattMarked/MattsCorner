@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 interface MarqueeItem {
   handle: string;
@@ -25,17 +25,27 @@ function generateSeed(): string {
 
 function MarqueeLink({
   item,
+  index,
+  total,
   duplicate = false,
 }: {
   item: MarqueeItem;
+  index?: number;
+  total?: number;
   duplicate?: boolean;
 }) {
+  const style =
+    index !== undefined && total !== undefined
+      ? ({ '--index': index, '--total': total } as CSSProperties)
+      : undefined;
+
   return (
     <a
       href={item.postUrl}
       target="_blank"
       rel="noopener noreferrer"
       className="marquee-item"
+      style={style}
       title={`${item.handle} on Instagram`}
       tabIndex={duplicate ? -1 : undefined}
       aria-hidden={duplicate || undefined}
@@ -45,7 +55,8 @@ function MarqueeLink({
         src={item.imageUrl}
         alt={`Latest Instagram post from @${item.handle}`}
         draggable={false}
-        loading="lazy"
+        loading="eager"
+        decoding="async"
       />
       <span className="marquee-item-handle">@{item.handle}</span>
     </a>
@@ -97,8 +108,13 @@ export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) 
       ) : (
         <>
           <div className="marquee-container marquee-modern">
-            {items.map((item) => (
-              <MarqueeLink key={`${item.handle}-${item.postUrl}`} item={item} />
+            {items.map((item, i) => (
+              <MarqueeLink
+                key={`${item.handle}-${item.postUrl}-${i}`}
+                item={item}
+                index={i + 1}
+                total={items.length}
+              />
             ))}
           </div>
           <div className="marquee-container marquee-fallback" aria-hidden="true">
