@@ -31,3 +31,133 @@ body {
     text-wrap: balance;
   }
 }
+
+/* Infinite Instagram image marquee (modern CSS shape() + sibling-index() pattern) */
+.marquee-shell {
+  --s: clamp(72px, 7.5vw, 112px); /* image size */
+  --d: 36s; /* animation duration */
+  --n: 8; /* number of visible images */
+
+  position: relative;
+  width: 100%;
+  height: calc(var(--s) + 20px);
+  overflow: hidden;
+  background: #fff;
+  border-bottom: 1px solid rgb(229 231 235);
+}
+
+.marquee-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 12px;
+  color: rgb(107 114 128);
+}
+
+.marquee-container {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.marquee-item {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: var(--s);
+  height: var(--s);
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(243 244 246);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  text-decoration: none;
+  color: inherit;
+}
+
+.marquee-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.marquee-item-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 10px 4px 3px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent);
+  color: #fff;
+  font-size: 9px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.marquee-item:hover .marquee-item-handle {
+  opacity: 1;
+}
+
+/* Modern CSS implementation from the infinite marquee article */
+.marquee-modern {
+  display: none;
+}
+
+.marquee-modern .marquee-item {
+  offset: shape(
+    from calc(var(--s) / -2) 50%,
+    hline by calc(sibling-count() * max(100% / var(--n), var(--s) + 10px))
+  );
+  animation: marquee-x var(--d) linear infinite
+    calc(-1 * sibling-index() * var(--d) / sibling-count());
+}
+
+@keyframes marquee-x {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* Fallback for browsers without shape() / sibling-index() */
+.marquee-fallback {
+  width: max-content;
+  animation: marquee-fallback-x var(--d) linear infinite;
+}
+
+.marquee-fallback .marquee-item {
+  margin-right: 10px;
+}
+
+@keyframes marquee-fallback-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@supports (offset: shape(from 0 0, hline by 100px)) and (animation-delay: calc(-1s * sibling-index())) {
+  .marquee-modern {
+    display: flex;
+  }
+
+  .marquee-fallback {
+    display: none;
+  }
+}
+
+.marquee-shell:hover .marquee-modern .marquee-item,
+.marquee-shell:hover .marquee-fallback {
+  animation-play-state: paused;
+}

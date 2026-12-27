@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import RestaurantMap from '@/components/RestaurantMap';
+import InstagramMarquee from '@/components/InstagramMarquee';
 import { Restaurant } from '@/lib/parser';
 
 export default function Home() {
@@ -147,6 +148,9 @@ export default function Home() {
           </div>
         </div>
       </header>
+
+      {/* Infinite Instagram image marquee */}
+      <InstagramMarquee count={10} />
 
       {/* Main Content - Full Width Map */}
       <div className="flex-1 relative">

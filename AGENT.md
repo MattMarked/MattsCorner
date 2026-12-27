@@ -61,6 +61,9 @@ graph TD
 | :--- | :--- |
 | [`src/app/page.tsx`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/app/page.tsx) | Main page layout, search filtering state, header controls, full-screen map layout. |
 | [`src/app/api/restaurants/route.ts`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/app/api/restaurants/route.ts) | GET (list/filter) and POST (refresh dataset from markdown). |
+| [`src/app/api/instagram-marquee/route.ts`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/app/api/instagram-marquee/route.ts) | Seeded random selection of 10 Instagram profiles + latest post image scraping (cached) for the header marquee. |
+| [`src/components/InstagramMarquee.tsx`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/components/InstagramMarquee.tsx) | Infinite CSS marquee strip (modern `shape()` + `sibling-index()` pattern with fallback). |
+| [`src/lib/instagram.ts`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/lib/instagram.ts) | Instagram handle extraction, seeded shuffle, profile-page HTML parsing for newest post. |
 | [`src/components/MapInner.tsx`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/components/MapInner.tsx) | Leaflet map instance, custom markers, popups, bounds calculations. |
 | [`src/components/RestaurantMap.tsx`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/components/RestaurantMap.tsx) | Client component dynamic import wrapper with SSR disabled. |
 | [`src/lib/coordinates.ts`](file:///Users/metchio/Dropbox/ObsydianVault/Food/MattsCorner/src/lib/coordinates.ts) | Eastward coordinate shifting logic. |
