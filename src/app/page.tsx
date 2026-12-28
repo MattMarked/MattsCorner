@@ -159,7 +159,7 @@ export default function Home() {
 
       {/* Sticky footer: infinite Instagram image marquee */}
       <footer className="sticky bottom-0 z-[1100] shrink-0 bg-white border-t border-gray-200">
-        <InstagramMarquee count={10} />
+        <InstagramMarquee count={20} />
       </footer>
     </main>
   );

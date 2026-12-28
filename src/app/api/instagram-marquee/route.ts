@@ -23,17 +23,17 @@ function resolveMarkdownPath(): string {
   return repoPath;
 }
 
-// GET /api/instagram-marquee?seed=abc&count=10
+// GET /api/instagram-marquee?seed=abc&count=20
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const seed =
       searchParams.get('seed') ||
       `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-    const requestedCount = Number.parseInt(searchParams.get('count') || '10', 10);
+    const requestedCount = Number.parseInt(searchParams.get('count') || '20', 10);
     const count = Number.isFinite(requestedCount)
       ? Math.min(Math.max(requestedCount, 1), 20)
-      : 10;
+      : 20;
 
     const markdownPath = resolveMarkdownPath();
     if (!fs.existsSync(markdownPath)) {

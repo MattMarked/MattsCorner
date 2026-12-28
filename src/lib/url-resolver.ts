@@ -1,5 +1,3 @@
-import { applyConfiguredShift } from './coordinates';
-
 export interface Coordinates {
   lat: number;
   lng: number;
@@ -24,8 +22,7 @@ export async function resolveGoogleMapsUrl(shortenedUrl: string): Promise<Coordi
       }
     }
     
-    // Apply coordinate shift if enabled
-    return applyConfiguredShift(coords);
+    return coords;
     
   } catch (error) {
     console.error(`Error resolving URL ${shortenedUrl}:`, error);

@@ -63,7 +63,7 @@ function MarqueeLink({
   );
 }
 
-export default function InstagramMarquee({ count = 10 }: InstagramMarqueeProps) {
+export default function InstagramMarquee({ count = 20 }: InstagramMarqueeProps) {
   const [items, setItems] = useState<MarqueeItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(0);

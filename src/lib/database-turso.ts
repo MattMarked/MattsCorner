@@ -1,6 +1,5 @@
 import { createClient, Client } from '@libsql/client';
 import { Restaurant } from './parser';
-import { shiftCoordinatesEast, isCoordinateShiftEnabled, getEastShiftDistance } from './coordinates';
 
 let client: Client | null = null;
 
@@ -368,70 +367,6 @@ export class RestaurantRepository {
     } catch (error) {
       console.error('Error getting restaurants in bounds:', error);
       return [];
-    }
-  }
-  
-  // Migrate existing coordinates by applying eastward shift
-  async migrateCoordinatesEastward(): Promise<{ updated: number; skipped: number }> {
-    if (!isCoordinateShiftEnabled()) {
-      console.log('Coordinate shifting is disabled, skipping migration');
-      return { updated: 0, skipped: 0 };
-    }
-    
-    const shiftDistance = getEastShiftDistance();
-    console.log(`Migrating existing coordinates with ${shiftDistance}m eastward shift...`);
-    
-    try {
-      // Get all restaurants with coordinates
-      const selectResult = await this.client.execute(`
-        SELECT id, name, latitude, longitude 
-        FROM restaurants 
-        WHERE latitude IS NOT NULL AND longitude IS NOT NULL
-      `);
-      
-      let updated = 0;
-      let skipped = 0;
-      
-      // Process in batches for better performance
-      const updates = [];
-      
-      for (const row of selectResult.rows) {
-        try {
-          const originalCoords = {
-            lat: Number(row.latitude),
-            lng: Number(row.longitude)
-          };
-          
-          const shiftedCoords = shiftCoordinatesEast(originalCoords, shiftDistance);
-          
-          updates.push({
-            sql: `
-              UPDATE restaurants 
-              SET latitude = ?, longitude = ?, updated_at = CURRENT_TIMESTAMP 
-              WHERE id = ?
-            `,
-            args: [shiftedCoords.lat, shiftedCoords.lng, row.id]
-          });
-          
-          console.log(`Prepared update for ${row.name}: (${originalCoords.lat}, ${originalCoords.lng}) → (${shiftedCoords.lat}, ${shiftedCoords.lng})`);
-          updated++;
-        } catch (error) {
-          console.error(`Error preparing update for ${row.name}:`, error);
-          skipped++;
-        }
-      }
-      
-      // Execute batch update
-      if (updates.length > 0) {
-        await this.client.batch(updates);
-      }
-      
-      console.log(`Migration complete: ${updated} restaurants updated, ${skipped} skipped`);
-      return { updated, skipped };
-      
-    } catch (error) {
-      console.error('Error during coordinate migration:', error);
-      return { updated: 0, skipped: 0 };
     }
   }
   

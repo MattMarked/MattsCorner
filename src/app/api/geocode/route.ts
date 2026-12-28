@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { applyConfiguredShift } from '@/lib/coordinates';
 import { resolveGoogleMapsUrl } from '@/lib/url-resolver';
 
 export const dynamic = 'force-dynamic';
@@ -18,9 +17,8 @@ export async function GET(request: NextRequest) {
     const coords = await resolveGoogleMapsUrl(mapsUrl);
     
     if (coords) {
-      const shiftedCoords = applyConfiguredShift(coords);
       return NextResponse.json({
-        coordinates: shiftedCoords
+        coordinates: coords
       });
     }
 
